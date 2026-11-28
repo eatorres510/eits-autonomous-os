@@ -46,7 +46,7 @@ Every generation is evaluated deterministically against 10 fixed unseen tasks (*
 |---|---|---:|---:|---:|---:|---:|---|
 | `general Gen #1` | Active Generalist | **`63.0 / 100`** | `10.0` | `30.0` | `23.0` | `90.0 s` | Prose preamble leaked into 3/4 Python tasks; missed numeric facts in domain tasks. |
 | `science_code Gen #1` | **Active Champion** | **`90.0 / 100` (+27.0)** | **`30.0` (3×)** | **`30.0`** | **`30.0` (+7.0)** | `139.3 s` | **+42.9% relative gain** over generalist via `11.5 ms` hot-swap at `0.00 GB` RAM cost. |
-| `research_grants Gen #1` | **Co-Champion** | **`90.0 / 100` (+27.0)** | **`30.0` (3×)** | **`30.0`** | **`30.0` (+7.0)** | `182.9 s` | 50/50 anti-forgetting batch (`||ΔW||=1.89`, `4.41 GB` peak) matched `90/100` on Gen #1. |
+| `research_grants Gen #1` | **Co-Champion** | **`90.0 / 100` (+27.0)** | **`30.0` (3×)** | **`30.0`** | **`30.0` (+7.0)** | `182.9 s` | 50/50 anti-forgetting batch (`‖ΔW‖=1.89`, `4.41 GB` peak) matched `90/100` on Gen #1. |
 | `latam_strategy Gen #1` | Active Specialist | **`77.0 / 100` (+14.0)** | `20.0` | `30.0` | `27.0` | `140.4 s` | `+14.0 pts` over generalist at `3.77 GB` peak Metal. |
 | `science_code Gen #2` (Naive) | **Auto-Rolled Back** | **`70.0 / 100` (-20.0)** | `10.0` | `30.0` | `30.0` | `131.5 s` | Training loss fell to `0.1939`, yet Holdout Code regressed `30→10/40`; Gate auto-restored `Gen #1`. |
 | `science_code Gen #2` (50/50) | **Auto-Rolled Back** | **`86.0 / 100` (-4.0)** | **`30.0` (0 loss)** | **`30.0`** | `26.0` | `366.4 s` | 50/50 replay + `lr=3e-5` eliminated 100% of code overfitting (`30/40` preserved); Gate caught `-4 pt` domain variance. |
