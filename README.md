@@ -28,7 +28,7 @@
 
 By placing LoRA adapters exclusively on the final 16 layers hosted on Rank 2 (`layers[32..47]`), Ranks 0–1 execute fast frozen quantized forward passes and stream boundary hidden states once over Thunderbolt, while Rank 2 runs exact reverse-mode autodiff (`nn.value_and_grad`) with **zero cross-node backward stalls**.
 
-| Adapter Domain | Generation | Examples / Steps / LR | Training Loss | `||ΔW||` | Peak Metal (Rank 2) | Sanity Gate (`ES + JSON`) | Hot-Swap Latency | Extra Steady RAM |
+| Adapter Domain | Generation | Examples / Steps / LR | Training Loss | `‖ΔW‖` | Peak Metal (Rank 2) | Sanity Gate (`ES + JSON`) | Hot-Swap Latency | Extra Steady RAM |
 |---|---:|---|---:|---:|---:|---|---:|---:|
 | `general` | Gen #1 | 3 ex / 10 steps / `8e-5` | `4.9029 → 0.2006` | `5.812` | `3.72 GB` | PASS | `11.76 ms` | `0.00 GB` |
 | `science_code` | **Gen #1 (Champion)** | 4 ex / 8 steps / `8e-5` | `3.5979 → 0.7326` | `2.958` | `4.41 GB` | PASS | **`11.52 ms`** | **`0.00 GB`** |
