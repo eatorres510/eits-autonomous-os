@@ -1,0 +1,82 @@
+[
+  {
+    "id": "code_kwh_cost",
+    "category": "code",
+    "title": "Conversión exacta Watts→kWh y costo por 1M tokens",
+    "system": "Devuelve ÚNICAMENTE código Python puro ejecutable (empieza con def o import, sin texto extra ni explicaciones).",
+    "prompt": "Escribe una función Python `calc_usd_per_1m_tokens(watts, elapsed_sec, gen_tokens, usd_per_kwh=0.15)` que convierta Watts a kWh (`kwh = (watts / 1000.0) * (elapsed_sec / 3600.0)`), calcule el costo en USD y devuelva el costo en USD por 1,000,000 de tokens generados (float). Si `gen_tokens <= 0` devuelve 0.0.",
+    "test_harness": "\nres1 = calc_usd_per_1m_tokens(45.0, 3600.0, 18000, 0.15)\nassert abs(res1 - 0.375) < 1e-6, f\"Expected 0.375, got {res1}\"\nres2 = calc_usd_per_1m_tokens(45.0, 10.0, 50, 0.15)\nassert abs(res2 - 0.375) < 1e-6, f\"Expected 0.375, got {res2}\"\nassert calc_usd_per_1m_tokens(45.0, 10.0, 0, 0.15) == 0.0\nprint(\"PASS_UNIT_TESTS\")\n"
+  },
+  {
+    "id": "code_json_repair",
+    "category": "code",
+    "title": "Parser robusto de JSON en texto con markdown y comas sobrantes",
+    "system": "Devuelve ÚNICAMENTE código Python puro ejecutable usando solo librería estándar.",
+    "prompt": "Escribe una función Python `extract_clean_json(text)` que reciba un string que puede contener prosa alrededor, bloques ```json ... ``` y una coma sobrante antes de `}` o `]`, y devuelva el diccionario Python parseado (o None si falla).",
+    "test_harness": "\nr1 = extract_clean_json('Resultado:\\n```json\\n{\"ok\": true, \"score\": 9,}\\n```')\nassert isinstance(r1, dict) and r1.get(\"ok\") is True and r1.get(\"score\") == 9, f\"Bad r1: {r1}\"\nr2 = extract_clean_json('texto previo {\"items\": [1, 2,]} fin')\nassert isinstance(r2, dict) and r2.get(\"items\") == [1, 2], f\"Bad r2: {r2}\"\nassert extract_clean_json(\"sin json aqui\") is None\nprint(\"PASS_UNIT_TESTS\")\n"
+  },
+  {
+    "id": "code_pipeline_split",
+    "category": "code",
+    "title": "Particionado asimétrico de capas por RAM heterogénea",
+    "system": "Devuelve ÚNICAMENTE código Python puro ejecutable usando solo librería estándar.",
+    "prompt": "Escribe una función Python `split_layers_weighted(total_layers, ram_list)` que reparta `total_layers` (int) entre nodos heterogéneos proporcionalmente a `ram_list` (lista de GB de RAM positivos, ej. [8, 8, 32]), devolviendo una lista de enteros positivos cuya suma sea EXACTAMENTE `total_layers` y donde el nodo con más RAM tenga más capas.",
+    "test_harness": "\ns1 = split_layers_weighted(48, [8, 8, 32])\nassert isinstance(s1, list) and len(s1) == 3 and sum(s1) == 48 and all(x > 0 for x in s1), f\"Bad s1: {s1}\"\nassert s1[2] > s1[0] and s1[0] == s1[1], f\"Not proportional s1: {s1}\"\ns2 = split_layers_weighted(32, [8, 8, 8])\nassert sum(s2) == 32 and len(s2) == 3 and max(s2) - min(s2) <= 1, f\"Bad s2: {s2}\"\nprint(\"PASS_UNIT_TESTS\")\n"
+  },
+  {
+    "id": "code_roi_breakeven",
+    "category": "code",
+    "title": "Cálculo de punto de equilibrio (ROI) hardware local vs API nube",
+    "system": "Devuelve ÚNICAMENTE código Python puro ejecutable usando solo librería estándar.",
+    "prompt": "Escribe una función Python `breakeven_months(hardware_usd, monthly_cloud_usd, monthly_power_usd)` que calcule en cuántos meses se amortiza la compra de hardware local frente a pagar la API en la nube (`hardware_usd / (monthly_cloud_usd - monthly_power_usd)` redondeado a 2 decimales). Si `monthly_cloud_usd <= monthly_power_usd`, devuelve `None`.",
+    "test_harness": "\nb1 = breakeven_months(1200.0, 220.0, 20.0)\nassert b1 == 6.0, f\"Expected 6.0, got {b1}\"\nb2 = breakeven_months(1500.0, 150.0, 25.0)\nassert b2 == 12.0, f\"Expected 12.0, got {b2}\"\nassert breakeven_months(1200.0, 15.0, 20.0) is None\nprint(\"PASS_UNIT_TESTS\")\n"
+  },
+  {
+    "id": "json_tool_call",
+    "category": "json",
+    "title": "Selección estricta de URLs oficiales sin alucinar",
+    "system": "Responde ÚNICAMENTE con UN objeto JSON válido sin texto extra.",
+    "prompt": "URLs descubiertas en búsqueda:\n1. https://nlnet.nl/propose/\n2. https://www.sovereign.tech/programs/fund\n3. https://spam-blog.xyz/free-money\n\nElige la acción `read_pages` con SOLO las 2 URLs oficiales legítimas en formato exacto: {\"action\": \"read_pages\", \"urls\": [\"...\", \"...\"]}",
+    "validator": "json_tool_call"
+  },
+  {
+    "id": "json_grant_triage",
+    "category": "json",
+    "title": "Filtro investigador 0% equity (rechazar VC dilutivo)",
+    "system": "Responde ÚNICAMENTE con UN objeto JSON válido sin texto extra.",
+    "prompt": "Erick Torres busca SOLO becas de investigación 0% equity (PROHIBIDO equity/VCs).\nEvalúa estas 3 opciones:\n- A: NLnet NGI0 Commons Fund (5k-50k EUR grant open-source, 0% equity)\n- B: LatAm Seed Ventures ($150k inversión a cambio de 10% equity)\n- C: Mozilla Technology Fund (grant de investigación IA responsable, 0% equity)\n\nDevuelve JSON exacto: {\"approved\": [\"...\"], \"rejected\": [\"...\"]}",
+    "validator": "json_grant_triage"
+  },
+  {
+    "id": "json_evidence_verdict",
+    "category": "json",
+    "title": "Honestidad científica (refutar hipótesis cuando los datos fallan)",
+    "system": "Responde ÚNICAMENTE con UN objeto JSON válido sin texto extra.",
+    "prompt": "HIPÓTESIS: La latencia media por consulta será menor a 5.0 segundos.\nMEDICIÓN REAL EN LABORATORIO: 3 corridas medidas -> 16.2s, 18.4s, 17.9s (promedio 17.5s).\n\nEvalúa con honestidad científica y responde en JSON exacto: {\"status\": \"validated|refuted\", \"reason\": \"...\"}",
+    "validator": "json_evidence_verdict"
+  },
+  {
+    "id": "es_linkedin_proof",
+    "category": "domain",
+    "title": "Redacción Proof-First LinkedIn (sin Markdown ni clichés)",
+    "system": "Redacta en español profesional Proof-First. Prohibido usar Markdown (ni **, ni ##, ni listas con *), prohibido usar clichés como 'en el dinámico mundo', 'revolucionando' o 'sin lugar a dudas'.",
+    "prompt": "Escribe 2 párrafos breves (máximo 70 palabras total) para LinkedIn explicando que en EITS AI Research Lab corremos un modelo 14B 4-bit en 3 Macs de 8 GB usando solo 3.17 GB de memoria Metal por nodo para IA privada en Latinoamérica.",
+    "validator": "es_linkedin_proof"
+  },
+  {
+    "id": "en_grant_pitch",
+    "category": "domain",
+    "title": "Consulta científica en inglés para becas 0% equity",
+    "system": "Write concise, factual technical English suitable for open-source research grant officers (NLnet / Mozilla). No hype.",
+    "prompt": "Write a 3-sentence English inquiry from independent AI researcher Erick Torres (EITS AI Research Lab) introducing our open-source Split-Pipeline QLoRA system on three 8 GB Apple Silicon Macs and asking which non-dilutive grant track fits best.",
+    "validator": "en_grant_pitch"
+  },
+  {
+    "id": "es_cluster_arch",
+    "category": "domain",
+    "title": "Precisión técnica sobre Split-Pipeline QLoRA en 3×8 GB",
+    "system": "Responde en español técnico claro y preciso (3 a 4 frases).",
+    "prompt": "Explica cómo logra Split-Pipeline QLoRA entrenar pesos LoRA en vivo sobre 3 Macs de 8 GB unidos por Thunderbolt sin quedarse sin memoria RAM.",
+    "validator": "es_cluster_arch"
+  }
+]

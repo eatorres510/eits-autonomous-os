@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>EITS Autonomous OS v7 — Technical Report · Frontier-Path AI on 3×8 GB Apple Silicon</title>
+<style>
+  :root {
+    --bg: #070c17;
+    --surface: #0e1628;
+    --surface-2: #131e36;
+    --border: #233252;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --purple: #a78bfa;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 28px 20px 64px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    line-height: 1.66;
+    font-size: 15px;
+  }
+  .paper { max-width: 980px; margin: 0 auto; }
+  .toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+  .badge-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .badge {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: rgba(56,189,248,0.1);
+    color: var(--accent);
+  }
+  .badge.green { background: rgba(52,211,153,0.12); color: var(--green); border-color: rgba(52,211,153,0.35); }
+  .badge.amber { background: rgba(251,191,36,0.12); color: var(--amber); border-color: rgba(251,191,36,0.35); }
+  .btn {
+    background: #1e293b;
+    color: #e0f2fe;
+    border: 1px solid #334155;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .btn:hover { background: #0284c7; border-color: #38bdf8; color: #fff; }
+  .header-card {
+    background: linear-gradient(145deg, #0d162a, #111f3c);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 30px 32px;
+    margin-bottom: 24px;
+  }
+  h1 {
+    margin: 0 0 10px;
+    font-size: 1.85rem;
+    line-height: 1.22;
+    letter-spacing: -0.02em;
+    color: #f8fafc;
+  }
+  .subtitle {
+    margin: 0 0 18px;
+    color: #cbd5e1;
+    font-size: 1.02rem;
+  }
+  .authors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    font-size: 13px;
+    color: var(--muted);
+    border-top: 1px solid rgba(148,163,184,0.18);
+    padding-top: 14px;
+  }
+  .authors strong { color: #f1f5f9; }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 15px 16px;
+  }
+  .kpi-val {
+    font-size: 1.55rem;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1.15;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .kpi-val.green { color: var(--green); }
+  .kpi-val.amber { color: var(--amber); }
+  .kpi-val.purple { color: var(--purple); }
+  .kpi-lbl { font-size: 12px; color: var(--muted); margin-top: 5px; }
+  section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px 26px;
+    margin-bottom: 20px;
+  }
+  h2 {
+    margin: 0 0 12px;
+    font-size: 1.22rem;
+    color: #7dd3fc;
+    border-bottom: 1px solid rgba(148,163,184,0.16);
+    padding-bottom: 8px;
+  }
+  h3 { margin: 18px 0 8px; font-size: 1.02rem; color: #f1f5f9; }
+  p { margin: 0 0 12px; }
+  .callout {
+    background: rgba(56,189,248,0.08);
+    border-left: 3px solid var(--accent);
+    padding: 12px 15px;
+    border-radius: 0 10px 10px 0;
+    margin: 14px 0;
+    font-size: 14px;
+  }
+  .callout.warn {
+    background: rgba(251,191,36,0.08);
+    border-left-color: var(--amber);
+  }
+  .callout.good {
+    background: rgba(52,211,153,0.08);
+    border-left-color: var(--green);
+  }
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin: 14px 0;
+    background: #090f1d;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td {
+    padding: 10px 11px;
+    border-bottom: 1px solid #1b2740;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: #131e36;
+    color: #93c5fd;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  tr:last-child td { border-bottom: none; }
+  .num { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
+  .pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .pill.win { background: rgba(52,211,153,0.18); color: #6ee7b7; }
+  .pill.warn { background: rgba(248,113,113,0.18); color: #fca5a5; }
+  .pill.base { background: rgba(148,163,184,0.18); color: #cbd5e1; }
+  .fig {
+    background: #090f1d;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin: 16px 0;
+  }
+  .fig-cap { font-size: 12.5px; color: var(--muted); margin-top: 10px; }
+  pre {
+    background: #060a13;
+    border: 1px solid #1e2d4d;
+    border-radius: 10px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.5px;
+    color: #e2e8f0;
+    line-height: 1.5;
+  }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: rgba(148,163,184,0.14);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 0.9em;
+  }
+  pre code { background: none; padding: 0; }
+  .foot {
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-top: 28px;
+  }
+  @media print {
+    body { background: #fff; color: #111827; padding: 0; font-size: 11pt; }
+    .toolbar { display: none; }
+    .header-card, section, .kpi, .fig, .table-wrap, pre {
+      background: #fff !important;
+      color: #111827 !important;
+      border-color: #cbd5e1 !important;
+      break-inside: avoid;
+    }
+    h1, h2, h3, .authors strong { color: #0f172a !important; }
+    th { background: #f1f5f9 !important; color: #0f172a !important; }
+    .subtitle, .muted, .kpi-lbl, .fig-cap { color: #475569 !important; }
+    .kpi-val { color: #0369a1 !important; }
+    .callout { background: #f8fafc !important; }
+  }
+</style>
+</head>
+<body>
+<div class="paper">
+
+  <div class="toolbar">
+    <div class="badge-row">
+      <span class="badge">Technical Preprint · Nov 2026</span>
+      <span class="badge green">MIT Open Source</span>
+      <span class="badge amber">100% Real Hardware Telemetry</span>
+    </div>
+    <div>
+      <button class="btn" onclick="window.print()">🖨️ Imprimir / Guardar PDF</button>
+    </div>
+  </div>
+
+  <div class="header-card">
+    <h1>EITS Autonomous OS v7: Plasticidad Neuronal Multi-LoRA, RFT con Compuerta Holdout y Cuantización Mixta MoE sobre 3×8 GB Apple Silicon</h1>
+    <p class="subtitle">Evidencia empírica reproducible de cómo cerrar la brecha hacia capacidades de frontera en hardware de consumo accesible (24 GB de RAM unificada total, $0/mes en APIs) mediante ingeniería de sistemas en MLX.</p>
+    <div class="authors">
+      <div><strong>Autor:</strong> Erick Torres (Investigador Independiente en Sistemas de IA)</div>
+      <div><strong>Laboratorio:</strong> EITS AI Research Lab · Nicaragua &amp; Miami · <code>eitserv.tech</code></div>
+      <div><strong>Stack:</strong> 3× Apple Silicon 8 GB (M2 + 2×M1) · Thunderbolt 40 Gbps · <code>mlx_lm 0.32.2</code></div>
+      <div><strong>Fecha:</strong> 28 de noviembre de 2026</div>
+    </div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-val green">90.0 / 100</div>
+      <div class="kpi-lbl">Holdout Campeones Multi-LoRA (<code>science_code</code> y <code>research_grants</code> vs <code>63.0</code> generalista: <strong>+27.0 pts</strong>)</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-val">11.5 ms</div>
+      <div class="kpi-lbl">Latencia real Multi-LoRA Hot-Swap entre 4 especialistas (<strong>0.00 GB</strong> RAM adicional)</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-val purple">3.72–4.41 GB</div>
+      <div class="kpi-lbl">Pico Metal en entrenamiento exacto QLoRA (<code>4.19M</code> parámetros, límite <code>5.33 GB</code>)</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-val amber">80 → 87 / 100</div>
+      <div class="kpi-lbl"><code>Qwen3-30B-A3B</code> EITS <code>eits_moe_3_6</code> en vivo (3×8 GB): <strong>+50% en Python</strong> a <code>18.67 tok/s</code> ($0 nube)</div>
+    </div>
+  </div>
+
+  <section>
+    <h2>1. Resumen Ejecutivo y Tesis de Ingeniería</h2>
+    <p>El costo creciente de GPUs de centro de datos y memoria HBM ha creado una barrera estructural que concentra la investigación de Inteligencia Artificial en unas pocas corporaciones. En regiones como Latinoamérica, clínicas, universidades, bufetes y laboratorios independientes enfrentan un dilema falso: enviar datos sensibles a APIs propietarias con costos recurrentes o resignarse a modelos locales genéricos que no mejoran con el tiempo.</p>
+    <p><strong>Tesis central de EITS OS v7:</strong> Aunque el pre-entrenamiento de modelos trillonarios requiere grandes clústeres de GPUs, existe un <em>camino práctico hacia la frontera</em> en hardware accesible basado en cinco multiplicadores de sistemas que no exigen comprar más RAM: (1) <strong>Test-Time Compute (<code>Best-of-N</code>) con verificadores deterministas</strong>, (2) <strong>Split-Pipeline Exact QLoRA</strong> sin explosión de memoria entre nodos, (3) <strong>Multi-LoRA Hot-Swap</strong> con 4 especialistas por dominio a costo cero de RAM estacionaria, (4) <strong>Doble Compuerta Determinista</strong> (Holdout Benchmark fijo para los pesos + Auditoría de 3 capas en ejecución para acciones y datos), y (5) <strong>cuantización mixta streaming consciente de MoE</strong> ejecutada dentro de un Mac de 8 GB a $0 en nube.</p>
+    <div class="callout good">
+      <strong>Principio de honestidad científica (100% telemetría real en hardware):</strong> Cada cifra de este informe — incluyendo los 4 especialistas Multi-LoRA (Secciones 2–4), la conversión BF16 en streaming de <code>Qwen/Qwen3-30B-A3B</code> (<code>56.87 GB → 12.99 GB</code>) dentro de un Mac M1 de 8 GB y la ablación Holdout distribuida en vivo (<code>80.0 → 87.0/100</code>, Sección 5) — fue ejecutada en vivo sobre nuestros 3 Macs físicos a <strong>$0 en costos de nube</strong>. También documentamos fielmente nuestros resultados negativos y matices (sobreajuste de <code>Gen #2</code>, ablación 50/50 y penalización literal por coma decimal española <code>"3,17 GB"</code>).
+    </div>
+  </section>
+
+  <section>
+    <h2>2. Topología del Clúster y Split-Pipeline Exact QLoRA</h2>
+    <p>El clúster consta de tres computadoras Apple Silicon de entrada conectadas punto a punto por Thunderbolt (40 Gbps, <code>10.10.10.1–3</code>) ejecutando inferencia distribuida por pipeline en MLX (<code>mlx_lm 0.32.2</code>) sobre el modelo base <code>Qwen2.5-14B-Instruct</code> cuantizado a 4 bits (<code>14.770B</code> parámetros, <code>7.74 GB</code> en disco, caché KV en FP16 sin cuantizar, consumo estacionario <code>3.17 GB</code> Metal por nodo).</p>
+    <p><strong>El cuello de botella clásico de entrenar en 3×8 GB:</strong> En macOS de 8 GB, el techo predeterminado de memoria Metal cableada es <code>5.33 GB</code>. Un entrenamiento QLoRA distribuido convencional con retropropagación a través de los 3 nodos requeriría almacenar activaciones y gradientes intermedios en los 3 rangos simultáneamente, disparando OOM y sincronizaciones MPI costosas por capa.</p>
+    <p><strong>Solución — Split-Pipeline Exact QLoRA:</strong> Congelamos las capas base en 4-bit en los 3 nodos e inyectamos adaptadores LoRA (rango <code>r = 8</code>, <code>4,194,304</code> parámetros entrenables en <code>q_proj, k_proj, v_proj, o_proj</code>) <em>exclusivamente en las últimas 16 capas alojadas en Rank 2</em> (<code>layers[32..47]</code>). Durante cada ciclo de consolidación neuronal, Rank 0 y Rank 1 ejecutan un único pase <em>forward</em> congelado por ejemplo y transmiten el tensor de estado oculto de frontera por Thunderbolt; Rank 2 ejecuta diferenciación automática exacta (<code>nn.value_and_grad</code>) y actualiza sus pesos con AdamW sin jamás superar <code>4.41 GB</code> de pico Metal.</p>
+
+    <div class="fig">
+      <svg viewBox="0 0 900 225" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Arquitectura Split-Pipeline Exact QLoRA y Multi-LoRA Hot-Swap">
+        <defs>
+          <marker id="arrowB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+          </marker>
+          <marker id="arrowG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+          </marker>
+        </defs>
+        <!-- Rank 0 -->
+        <rect x="18" y="28" width="235" height="128" rx="12" fill="#0f1b33" stroke="#38bdf8" stroke-width="1.5"/>
+        <text x="34" y="54" fill="#38bdf8" font-size="13" font-weight="700" font-family="ui-monospace,monospace">RANK 0 · MASTER (M2 8 GB)</text>
+        <text x="34" y="78" fill="#f1f5f9" font-size="12.5">embed_tokens + layers[0..15]</text>
+        <text x="34" y="99" fill="#94a3b8" font-size="11.5">Pesos 4-bit congelados · KV FP16</text>
+        <text x="34" y="120" fill="#94a3b8" font-size="11.5">API OpenAI :8000 + Lab Web :8090</text>
+        <text x="34" y="142" fill="#34d399" font-size="11.5" font-family="ui-monospace,monospace">Metal estacionario: 3.17 GB</text>
+
+        <!-- Arrow 0->1 -->
+        <line x1="253" y1="92" x2="318" y2="92" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrowB)"/>
+        <text x="260" y="82" fill="#7dd3fc" font-size="10.5" font-family="ui-monospace,monospace">TB 40Gb</text>
+
+        <!-- Rank 1 -->
+        <rect x="322" y="28" width="215" height="128" rx="12" fill="#0f1b33" stroke="#38bdf8" stroke-width="1.5"/>
+        <text x="338" y="54" fill="#38bdf8" font-size="13" font-weight="700" font-family="ui-monospace,monospace">RANK 1 (M1 8 GB)</text>
+        <text x="338" y="78" fill="#f1f5f9" font-size="12.5">layers[16..31]</text>
+        <text x="338" y="99" fill="#94a3b8" font-size="11.5">Pesos 4-bit congelados</text>
+        <text x="338" y="120" fill="#94a3b8" font-size="11.5">Forward único sin backprop</text>
+        <text x="338" y="142" fill="#34d399" font-size="11.5" font-family="ui-monospace,monospace">Pico train: sin sobrecarga</text>
+
+        <!-- Arrow 1->2 -->
+        <line x1="537" y1="92" x2="602" y2="92" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrowB)"/>
+        <text x="541" y="82" fill="#7dd3fc" font-size="10.5" font-family="ui-monospace,monospace">h_boundary</text>
+
+        <!-- Rank 2 -->
+        <rect x="606" y="20" width="276" height="144" rx="12" fill="#131c36" stroke="#34d399" stroke-width="2"/>
+        <text x="622" y="46" fill="#34d399" font-size="13" font-weight="700" font-family="ui-monospace,monospace">RANK 2 · PLASTICIDAD (M1 8 GB)</text>
+        <text x="622" y="70" fill="#f1f5f9" font-size="12.5">layers[32..47] + lm_head</text>
+        <text x="622" y="91" fill="#e2e8f0" font-size="11.5">LoRA r=8 · 4,194,304 params exactos</text>
+        <text x="622" y="112" fill="#cbd5e1" font-size="11.5">nn.value_and_grad + AdamW local</text>
+        <text x="622" y="133" fill="#fbbf24" font-size="11.5" font-family="ui-monospace,monospace">Pico Metal QLoRA: 3.72–4.41 GB</text>
+        <text x="622" y="152" fill="#34d399" font-size="11" font-family="ui-monospace,monospace">Hot-Swap 4 especialistas: 11.5 ms</text>
+
+        <!-- Multi-LoRA Bank -->
+        <rect x="606" y="178" width="276" height="36" rx="8" fill="#0b1325" stroke="#a78bfa" stroke-width="1.2"/>
+        <text x="618" y="200" fill="#c4b5fd" font-size="11" font-family="ui-monospace,monospace">general | science_code | grants | latam</text>
+        <line x1="744" y1="178" x2="744" y2="164" stroke="#34d399" stroke-width="1.6" marker-end="url(#arrowG)"/>
+      </svg>
+      <div class="fig-cap"><strong>Figura 1.</strong> Topología real de EITS OS v7 sobre 3×8 GB Apple Silicon. Al localizar los 4.19M parámetros LoRA en <code>layers[32..47]</code> (Rank 2), el entrenamiento exacto QLoRA opera con margen seguro bajo el límite Metal de <code>5.33 GB</code> y permite intercambiar 4 especialistas en disco en <code>11.5 ms</code> con <code>0.00 GB</code> de RAM adicional.</div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Especialista (Adapter)</th><th>Generación</th><th>Ejemplos / Pasos</th><th>Loss Entrenamiento</th><th>Norma <code>||ΔW||</code></th><th>Pico Metal (Rank 2)</th><th>Latencia Hot-Swap</th><th>Estado Final</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>general</code></td>
+            <td class="num">Gen #1</td>
+            <td class="num">3 ex / 10 pasos</td>
+            <td class="num">4.9029 → 0.2006</td>
+            <td class="num">5.81233</td>
+            <td class="num">3.72 GB</td>
+            <td class="num">11.76 ms</td>
+            <td><span class="pill base">Activo (Generalista)</span></td>
+          </tr>
+          <tr>
+            <td><code>science_code</code></td>
+            <td class="num"><strong>Gen #1</strong></td>
+            <td class="num">4 ex / 8 pasos</td>
+            <td class="num">3.5979 → 0.7326</td>
+            <td class="num">2.95804</td>
+            <td class="num">4.41 GB</td>
+            <td class="num"><strong>11.52 ms</strong></td>
+            <td><span class="pill win">Campeón Activo (90/100)</span></td>
+          </tr>
+          <tr>
+            <td><code>research_grants</code></td>
+            <td class="num"><strong>Gen #1 (50/50)</strong></td>
+            <td class="num">6 ex / 8 pasos</td>
+            <td class="num">4.0818 → 2.1018</td>
+            <td class="num">1.88806</td>
+            <td class="num">4.41 GB</td>
+            <td class="num"><strong>15.80 ms</strong></td>
+            <td><span class="pill win">Co-Campeón (90/100)</span></td>
+          </tr>
+          <tr>
+            <td><code>latam_strategy</code></td>
+            <td class="num">Gen #1 (50/50)</td>
+            <td class="num">6 ex / 8 pasos</td>
+            <td class="num">4.1920 → 1.8017</td>
+            <td class="num">1.98337</td>
+            <td class="num">3.77 GB</td>
+            <td class="num">15.80 ms</td>
+            <td><span class="pill win">Especialista (77/100)</span></td>
+          </tr>
+          <tr>
+            <td><code>science_code</code></td>
+            <td class="num">Gen #2 (Naive)</td>
+            <td class="num">5 ex / 8 pasos</td>
+            <td class="num">0.6494 → 0.1939</td>
+            <td class="num">2.32864</td>
+            <td class="num">4.16 GB</td>
+            <td class="num">11.44 ms</td>
+            <td><span class="pill warn">Revertido (Code 30→10)</span></td>
+          </tr>
+          <tr>
+            <td><code>science_code</code></td>
+            <td class="num">Gen #2 (50/50)</td>
+            <td class="num">50/50 / 5 pasos</td>
+            <td class="num">0.3888 → 0.2645</td>
+            <td class="num">0.72107</td>
+            <td class="num">4.10 GB</td>
+            <td class="num">15.80 ms</td>
+            <td><span class="pill warn">Revertido (Code 30 intacto)</span></td>
+          </tr>
+          <tr>
+            <td><code>latam_strategy</code></td>
+            <td class="num">Gen #2 (50/50)</td>
+            <td class="num">50/50 / 5 pasos</td>
+            <td class="num">1.7137 → 1.2276</td>
+            <td class="num">0.69499</td>
+            <td class="num">3.98 GB</td>
+            <td class="num">23.65 ms</td>
+            <td><span class="pill warn">Revertido (Skill 7→10/10)</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>3. Test-Time Compute (<code>Best-of-N</code>) y Verificadores Deterministas</h2>
+    <p>En lugar de depender de una sola muestra estocástica del modelo para redactar experimentos de laboratorio o habilidades reutilizables, OS v7 ejecuta generación paralela secuencial <strong><code>Best-of-N</code></strong> (<code>N = 3</code>, temperaturas <code>0.10 / 0.35 / 0.55</code>) acoplada a un verificador determinista en Python sandbox (<code>verify_experiment_candidate</code>, puntaje <code>0–100</code>) con parada temprana al alcanzar <code>&gt;= 90/100</code>.</p>
+    <p>El verificador audita ejecución limpia (<code>EXIT_CODE = 0</code>), ausencia de fallas silenciosas, uso real del endpoint local <code>/health</code> o <code>/v1/chat/completions</code> y <strong>sanidad física de unidades</strong> (detectando automáticamente errores clásicos de 1000× al mezclar Watts con kWh). En validación en vivo sobre el experimento <code>exp_latencia_metal_vs_no_optimized.py</code>, el candidato #1 alcanzó <strong><code>100/100</code></strong> (<code>active_memory_gb = 3.17</code>, <code>tok/s real = 5.10</code>) y refutó honestamente la hipótesis cuando los datos reales no respaldaron la premisa inicial.</p>
+  </section>
+
+  <section>
+    <h2>4. Benchmark Holdout Fijo (10 Pruebas) y Caso Real de Auto-Rollback Anti-Overfitting</h2>
+    <p>Para exigir que cada nueva generación sea <em>objetivamente superior</em> (<code>Gen #N+1 &gt;= Gen #N</code>), implementamos <code>HOLDOUT_BENCHMARK</code> (<code>rft_engine.py</code>, exportado a <code>holdout_bench.json</code>): 10 pruebas deterministas fijas con <strong>cero solapamiento</strong> respecto al currículo de entrenamiento RFT:</p>
+    <ul>
+      <li><strong>4 pruebas de código Python con pruebas unitarias aisladas (40 pts):</strong> conversión física exacta Watts→kWh y costo por 1M tokens, reparación robusta de JSON malformado, particionado asimétrico de capas por RAM heterogénea, y cálculo de punto de equilibrio (ROI) local vs nube.</li>
+      <li><strong>3 pruebas de JSON estricto y veracidad (30 pts):</strong> selección de URLs oficiales sin alucinación, triaje de subvenciones 0% equity rechazando VC dilutivo, y cierre honesto <code>refuted</code> cuando la evidencia contradice la hipótesis.</li>
+      <li><strong>3 pruebas de dominio bilingüe ES/EN (30 pts):</strong> redacción LinkedIn Proof-First (sin Markdown ni clichés), consulta científica en inglés para becas 0% equity, y precisión técnica sobre Split-Pipeline QLoRA en 3×8 GB.</li>
+    </ul>
+
+    <div class="fig">
+      <svg viewBox="0 0 880 210" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Resultados reales Holdout Benchmark 10 pruebas">
+        <!-- Grid -->
+        <line x1="220" y1="26" x2="820" y2="26" stroke="#1e2d4d" stroke-width="1"/>
+        <line x1="220" y1="165" x2="820" y2="165" stroke="#334155" stroke-width="1.2"/>
+        <!-- Vertical tick lines: 0, 25, 50, 75, 100 -->
+        <line x1="220" y1="26" x2="220" y2="165" stroke="#334155"/>
+        <line x1="370" y1="26" x2="370" y2="165" stroke="#1e2d4d" stroke-dasharray="3,4"/>
+        <line x1="520" y1="26" x2="520" y2="165" stroke="#1e2d4d" stroke-dasharray="3,4"/>
+        <line x1="670" y1="26" x2="670" y2="165" stroke="#1e2d4d" stroke-dasharray="3,4"/>
+        <line x1="820" y1="26" x2="820" y2="165" stroke="#1e2d4d" stroke-dasharray="3,4"/>
+        <text x="215" y="184" fill="#94a3b8" font-size="11" font-family="ui-monospace,monospace">0</text>
+        <text x="361" y="184" fill="#94a3b8" font-size="11" font-family="ui-monospace,monospace">25</text>
+        <text x="511" y="184" fill="#94a3b8" font-size="11" font-family="ui-monospace,monospace">50</text>
+        <text x="661" y="184" fill="#94a3b8" font-size="11" font-family="ui-monospace,monospace">75</text>
+        <text x="805" y="184" fill="#94a3b8" font-size="11" font-family="ui-monospace,monospace">100</text>
+
+        <!-- Bar 1: general Gen #1 = 63.0 -->
+        <text x="16" y="60" fill="#cbd5e1" font-size="12.5" font-weight="600">general Gen #1</text>
+        <text x="16" y="75" fill="#64748b" font-size="10.5">Code 10 · JSON 30 · Dom 23</text>
+        <rect x="220" y="42" width="378" height="30" rx="6" fill="#475569"/>
+        <text x="608" y="62" fill="#e2e8f0" font-size="13" font-weight="700" font-family="ui-monospace,monospace">63.0 / 100</text>
+
+        <!-- Bar 2: science_code Gen #1 = 90.0 -->
+        <text x="16" y="106" fill="#34d399" font-size="12.5" font-weight="700">science_code Gen #1 ★</text>
+        <text x="16" y="121" fill="#6ee7b7" font-size="10.5">Code 30 · JSON 30 · Dom 30</text>
+        <rect x="220" y="88" width="540" height="30" rx="6" fill="#10b981"/>
+        <text x="768" y="108" fill="#6ee7b7" font-size="13" font-weight="800" font-family="ui-monospace,monospace">90.0 (+27.0)</text>
+
+        <!-- Bar 3: science_code Gen #2 = 70.0 -->
+        <text x="16" y="150" fill="#fca5a5" font-size="12.5" font-weight="600">science_code Gen #2 (RFT)</text>
+        <text x="16" y="164" fill="#f87171" font-size="10.5">Auto-Rollback · Loss 0.1939</text>
+        <rect x="220" y="132" width="420" height="28" rx="6" fill="#dc2626" fill-opacity="0.75"/>
+        <text x="648" y="151" fill="#fca5a5" font-size="12.5" font-weight="700" font-family="ui-monospace,monospace">70.0 (-20.0 → Revertido)</text>
+      </svg>
+      <div class="fig-cap"><strong>Figura 2.</strong> Resultados empíricos en vivo sobre el Holdout Benchmark fijo de 10 pruebas. Cambiar de <code>general Gen #1</code> a <code>science_code Gen #1</code> o <code>research_grants Gen #1</code> elevó el puntaje de <code>63.0 → 90.0/100</code> (<code>+42.9%</code> relativo, triplicando pruebas unitarias de Python). Cuando <code>Gen #2</code> sobreajustó pese a bajar su loss a <code>0.1939</code>, la compuerta objetiva lo rechazó y restauró <code>Gen #1</code> automáticamente.</div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Adaptador &amp; Gen</th><th>Total (/100)</th><th>Código Python (/40)</th><th>JSON Estricto (/30)</th><th>Dominio ES/EN (/30)</th><th>Tiempo</th><th>Diagnóstico Empírico</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>general Gen #1</code></td>
+            <td class="num">63.0</td>
+            <td class="num">10.0 (1/4)</td>
+            <td class="num">30.0 (3/3)</td>
+            <td class="num">23.0</td>
+            <td class="num">90.0 s</td>
+            <td>Preámbulo conversacional rompió sintaxis en 3/4 funciones Python; omitió cifras reales en LinkedIn.</td>
+          </tr>
+          <tr>
+            <td><code>science_code Gen #1</code></td>
+            <td class="num"><strong>90.0</strong></td>
+            <td class="num"><strong>30.0 (3/4)</strong></td>
+            <td class="num"><strong>30.0 (3/3)</strong></td>
+            <td class="num"><strong>30.0</strong></td>
+            <td class="num">139.3 s</td>
+            <td><strong>+27.0 pts (+42.9%)</strong> frente al generalista mediante Multi-LoRA Hot-Swap de <code>11.5 ms</code> y <code>0 GB</code> RAM extra.</td>
+          </tr>
+          <tr>
+            <td><code>research_grants Gen #1</code></td>
+            <td class="num"><strong>90.0</strong></td>
+            <td class="num"><strong>30.0 (3/4)</strong></td>
+            <td class="num"><strong>30.0 (3/3)</strong></td>
+            <td class="num"><strong>30.0</strong></td>
+            <td class="num">182.9 s</td>
+            <td><strong>Co-Campeón:</strong> mezcla anti-olvido 50/50 (<code>lr=5e-5</code>, <code>||ΔW||=1.89</code>, pico <code>4.41 GB</code>) igualó <code>90/100</code> en Gen #1.</td>
+          </tr>
+          <tr>
+            <td><code>latam_strategy Gen #1</code></td>
+            <td class="num">77.0</td>
+            <td class="num">20.0 (2/4)</td>
+            <td class="num">30.0 (3/3)</td>
+            <td class="num">27.0</td>
+            <td class="num">140.4 s</td>
+            <td><strong>+14.0 pts</strong> sobre el generalista con pico Metal de apenas <code>3.77 GB</code>.</td>
+          </tr>
+          <tr>
+            <td><code>science_code Gen #2</code> (Naive)</td>
+            <td class="num">70.0</td>
+            <td class="num">10.0 (1/4)</td>
+            <td class="num">30.0 (3/3)</td>
+            <td class="num">30.0</td>
+            <td class="num">131.5 s</td>
+            <td><strong>Caso anti-sobreajuste:</strong> sin mezcla 50/50, loss cayó <code>0.6494→0.1939</code> pero código cayó <code>30→10/40</code>. Revertido.</td>
+          </tr>
+          <tr>
+            <td><code>science_code Gen #2</code> (50/50)</td>
+            <td class="num">86.0</td>
+            <td class="num"><strong>30.0 (0 pérdida)</strong></td>
+            <td class="num">30.0 (3/3)</td>
+            <td class="num">26.0</td>
+            <td class="num">366.4 s</td>
+            <td>Mezcla 50/50 + <code>lr=3e-5</code> eliminó el <strong>100% del sobreajuste en código</strong> (<code>30/40</code> intacto); revertido por <code>-4 pts</code> en dominio.</td>
+          </tr>
+          <tr>
+            <td><code>latam_strategy Gen #2</code> (50/50)</td>
+            <td class="num">76.0</td>
+            <td class="num">20.0 (2/4)</td>
+            <td class="num">30.0 (3/3)</td>
+            <td class="num">26.0</td>
+            <td class="num">377.1 s</td>
+            <td>Mejoró su habilidad objetivo <code>es_linkedin_proof</code> de <code>7.0→10.0/10</code> (<code>+3 pts</code>) sin perder código/JSON; revertido por <code>-4 pts</code> fuera de dominio.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p><strong>Compuerta Determinista en Ejecución (3 Capas):</strong> Para blindar también las acciones y datos de entrenamiento, desplegamos <code>audit_gate.py</code> (15/15 pruebas unitarias + QA Playwright en 3 resoluciones), <code>audit_engine.py</code> (cuarentena de URLs no verificadas, fuga de etiquetas internas y cumplimiento de NLnet GenAI Policy v2.0 — validado <code>100/100</code> en Sesión #18) y <code>health_auditor.py</code> (daemon cada 6 h con 7 invariantes que detectó un fallo real de <code>ValueError</code> en <code>messages=[]</code> en su primera corrida).</p>
+  </section>
+
+  <section>
+    <h2>5. Cuantización Mixta Streaming Consciente de MoE (<code>Qwen3-30B-A3B</code>) — Validado en Vivo sobre 3×8 GB</h2>
+    <p>El modelo disperso <code>Qwen3-30B-A3B</code> (<code>30.532B</code> parámetros, 48 capas, 128 expertos, 8 activos por token) presenta un dilema severo en 3×8 GB Macs: su versión uniforme a <strong>4 bits</strong> (<code>16.00 GB</code>, pico <code>5.39 GB/Mac</code>) desborda el límite Metal de <code>5.33 GB</code> antes de asignar caché KV, mientras que la versión uniforme a <strong>3 bits</strong> (<code>12.44 GB</code>) degrada la generación de código complejo y el español técnico.</p>
+    <p>Al auditar los encabezados binarios <code>.safetensors</code> de los <strong>579 módulos</strong> e inspeccionar <code>mlx_lm.convert.mixed_quant_predicate_builder</code> (<code>mlx_lm 0.32.2</code>), hallamos la causa estructural:</p>
+
+    <div class="callout warn">
+      <strong>Descubrimiento clave sobre <code>mlx_lm 0.32.2</code>:</strong> En <code>Qwen3-30B-A3B</code>, los expertos dispersos <code>switch_mlp</code> representan el <strong>94.95%</strong> de los parámetros (<code>28.991B</code>), mientras que las capas críticas de enrutamiento y precisión suman apenas el <strong>5.05%</strong>: atención <code>self_attn</code> (<code>2.97%</code>), <code>embed_tokens</code> (<code>1.02%</code>), <code>lm_head</code> (<code>1.02%</code>) y los <strong>48 routers MoE <code>mlp.gate</code> (solo <code>0.04%</code> = 12.58M parámetros = 24 MB en FP16)</strong>.<br/><br/>
+      La receta integrada <code>mixed_3_6</code> de Apple hereda la heurística de modelos densos (<code>down_proj</code> en 20/48 capas), inflando tensores gigantes de expertos hasta <strong><code>14.25 GB</code> (pico <code>5.00 GB/Mac</code>, apenas <code>+0.33 GB</code> de margen KV)</strong> <em>mientras deja el 100% de los routers MoE, <code>embed_tokens</code> y <code>q/k/o_proj</code> degradados a 3 bits</em>.
+    </div>
+
+    <h3>5.1 Conversión BF16 en Streaming dentro de un Mac M1 de 8 GB ($0 en nube)</h3>
+    <p>Para superar el obstáculo de RAM sin alquilar GPUs ni hosts de 64 GB, implementamos un cuantizador streaming capa por capa en CPU (<code>quantize_qwen3_moe_eits.py --streaming --layers-per-shard 2</code>, <code>mx.set_default_device(mx.cpu)</code>). Convertimos el checkpoint oficial <code>Qwen/Qwen3-30B-A3B</code> (<code>56.87 GB</code> BF16, 16 shards) <strong>directamente dentro de un Mac M1 de 8 GB</strong> en <strong><code>53.3 min</code> (<code>3199.5 s</code>)</strong> a <code>0.00 GB</code> de uso GPU Metal, limpiando shards temporales automáticamente (<code>78 GB</code> libres en disco) y produciendo <strong><code>12.99 GB</code> exactos</strong> (24 shards, 579 módulos, <strong>48/48 routers en FP16 sin cuantizar</strong>), sincronizados por Thunderbolt a <code>242 MB/s</code> hacia los 3 Macs.</p>
+
+    <div class="fig">
+      <svg viewBox="0 0 880 265" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Comparación de memoria pico por Mac en recetas mixtas MoE">
+        <!-- Scale: 0 to 6.0 GB -> x = 260 to 800 (90px per GB) -->
+        <line x1="260" y1="22" x2="260" y2="232" stroke="#334155"/>
+        <line x1="440" y1="22" x2="440" y2="232" stroke="#1e2d4d" stroke-dasharray="3,4"/>
+        <line x1="620" y1="22" x2="620" y2="232" stroke="#1e2d4d" stroke-dasharray="3,4"/>
+        <line x1="800" y1="22" x2="800" y2="232" stroke="#1e2d4d" stroke-dasharray="3,4"/>
+        <!-- 5.33 GB Metal Wired Limit = 260 + 5.33*90 = 739.7 -->
+        <line x1="740" y1="14" x2="740" y2="238" stroke="#f87171" stroke-width="2" stroke-dasharray="5,4"/>
+        <text x="650" y="14" fill="#fca5a5" font-size="11" font-weight="700" font-family="ui-monospace,monospace">Límite Metal 8GB: 5.33 GB</text>
+
+        <text x="255" y="250" fill="#94a3b8" font-size="11" font-family="ui-monospace,monospace">0 GB</text>
+        <text x="428" y="250" fill="#94a3b8" font-size="11" font-family="ui-monospace,monospace">2 GB</text>
+        <text x="608" y="250" fill="#94a3b8" font-size="11" font-family="ui-monospace,monospace">4 GB</text>
+        <text x="788" y="250" fill="#94a3b8" font-size="11" font-family="ui-monospace,monospace">6 GB</text>
+
+        <!-- Row 1: Uniform 3-bit = 4.19 GB -> w = 377 -->
+        <text x="12" y="46" fill="#cbd5e1" font-size="12">Uniforme 3-bit (pesos)</text>
+        <rect x="260" y="30" width="377" height="22" rx="5" fill="#475569"/>
+        <text x="644" y="46" fill="#cbd5e1" font-size="11.5" font-family="ui-monospace,monospace">4.19 GB (vivo: 4.50 GB)</text>
+
+        <!-- Row 2: Apple mixed_3_6 = 5.00 GB -> w = 450 -->
+        <text x="12" y="82" fill="#fbbf24" font-size="12">Apple mlx_lm mixed_3_6</text>
+        <rect x="260" y="66" width="450" height="22" rx="5" fill="#d97706"/>
+        <text x="716" y="82" fill="#fde68a" font-size="11.5" font-family="ui-monospace,monospace">5.00 GB (+0.33 · Rtr 3b)</text>
+
+        <!-- Row 3: EITS MoE 3/6 + FP16 Router = 4.41 GB -> w = 397 -->
+        <text x="12" y="118" fill="#34d399" font-size="12" font-weight="700">EITS MoE 3/6 + FP16 ★</text>
+        <rect x="260" y="102" width="397" height="22" rx="5" fill="#10b981"/>
+        <text x="664" y="118" fill="#6ee7b7" font-size="11.5" font-weight="700" font-family="ui-monospace,monospace">4.41 GB (vivo: 4.825 GB)</text>
+
+        <!-- Row 4: EITS MoE 3/8 + FP16 Router = 4.55 GB -> w = 410 -->
+        <text x="12" y="154" fill="#38bdf8" font-size="12">EITS MoE 3/8 + FP16 Router</text>
+        <rect x="260" y="138" width="410" height="22" rx="5" fill="#0284c7"/>
+        <text x="676" y="154" fill="#7dd3fc" font-size="11.5" font-family="ui-monospace,monospace">4.55 GB (+0.78 · Attn 8b)</text>
+
+        <!-- Row 5: EITS MoE 2/6 + FP16 Router = 3.28 GB -> w = 295 -->
+        <text x="12" y="190" fill="#c4b5fd" font-size="12">EITS MoE 2/6 + FP16 Router</text>
+        <rect x="260" y="174" width="295" height="22" rx="5" fill="#7c3aed"/>
+        <text x="562" y="190" fill="#ddd6fe" font-size="11.5" font-family="ui-monospace,monospace">3.28 GB (+2.05 · Ultra-light)</text>
+
+        <!-- Row 6: Uniform 4-bit = 5.39 GB -> w = 485 -->
+        <text x="12" y="226" fill="#fca5a5" font-size="12">Uniforme 4-bit (OOM)</text>
+        <rect x="260" y="210" width="485" height="22" rx="5" fill="#dc2626"/>
+        <text x="752" y="226" fill="#fca5a5" font-size="11.5" font-family="ui-monospace,monospace">5.39 GB (OOM)</text>
+      </svg>
+      <div class="fig-cap"><strong>Figura 3.</strong> Peso por Mac (reparto 16/16/16) sobre los 579 módulos de <code>Qwen3-30B-A3B</code> y pico real medido en inferencia distribuida con <code>kv_bits=4</code>. Nuestra receta <strong>EITS <code>eits_moe_3_6</code></strong> entrega <strong>2.79× más margen de pesos</strong> que <code>mlx_lm mixed_3_6</code> y corrió en vivo sobre 3×8 GB con pico de <code>4.825 GB</code> (<code>+0.505 GB</code> bajo el límite Metal, sin OOM).</div>
+    </div>
+
+    <h3>5.2 Benchmark Holdout Controlado en Vivo sobre 3×8 GB (<code>benchmark_moe_cluster.py</code>, Zero-Shot, <code>temp=0.0</code>, <code>kv_bits=4</code>)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Modelo y Receta (3×8 GB en Vivo)</th><th>Total (/100)</th><th>Código Python (/40)</th><th>JSON (/30)</th><th>Dominio (/30)</th><th>Velocidad</th><th>Pico Metal / Mac</th><th>Margen &lt;5.33 GB</th><th>Hallazgo Medido en Vivo</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>Qwen2.5-14B-4bit</code> + <code>general Gen #1</code></td>
+            <td class="num">63.0</td>
+            <td class="num">10.0 (1/4)</td>
+            <td class="num">30.0</td>
+            <td class="num">23.0</td>
+            <td class="num">5.1–7.2 tok/s</td>
+            <td class="num">3.17 GB</td>
+            <td class="num">+2.16 GB</td>
+            <td>Línea base densa generalista.</td>
+          </tr>
+          <tr>
+            <td><code>Qwen3-30B-A3B</code> <strong>Uniforme 3-bit</strong></td>
+            <td class="num">80.0</td>
+            <td class="num">20.0 (2/4)</td>
+            <td class="num">30.0</td>
+            <td class="num">30.0</td>
+            <td class="num"><strong>23.29 tok/s</strong></td>
+            <td class="num">4.500 GB</td>
+            <td class="num">+0.830 GB</td>
+            <td>Falló <code>code_pipeline_split</code> (truncó con <code>SyntaxError</code>) y <code>code_json_repair</code>; error ortográfico <code>"dispositos"</code>.</td>
+          </tr>
+          <tr>
+            <td><strong><code>Qwen3-30B-A3B</code> EITS <code>eits_moe_3_6</code> + FP16</strong></td>
+            <td class="num"><strong>87.0 (+7.0)</strong></td>
+            <td class="num"><strong>30.0 (+50%)</strong></td>
+            <td class="num"><strong>30.0</strong></td>
+            <td class="num">27.0*</td>
+            <td class="num"><strong>18.67 tok/s</strong></td>
+            <td class="num"><strong>4.825 GB</strong></td>
+            <td class="num"><strong>+0.505 GB</strong></td>
+            <td><strong>Resolvió <code>code_pipeline_split</code> zero-shot</strong> (3/4 tests Python, igualando al campeón LoRA) a <strong>2.6×–3.7×</strong> la velocidad del 14B denso sin OOM.</td>
+          </tr>
+          <tr>
+            <td><code>Qwen2.5-14B-4bit</code> + <code>science_code Gen #1</code></td>
+            <td class="num"><strong>90.0</strong></td>
+            <td class="num"><strong>30.0</strong> (3/4)</td>
+            <td class="num"><strong>30.0</strong></td>
+            <td class="num"><strong>30.0</strong></td>
+            <td class="num">5.1–7.2 tok/s</td>
+            <td class="num">3.17 GB</td>
+            <td class="num">+2.16 GB</td>
+            <td>Máximo puntaje total + plasticidad Split-Pipeline QLoRA y cambio en caliente de <code>11.5 ms</code>.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <strong>Nota transparente sobre <code>es_linkedin_proof</code> (<code>7/10</code> en <code>eits_moe_3_6</code>):</strong> El modelo redactó español fluido y citó la cifra real usando coma decimal española estándar (<code>"3,17 GB"</code>), mientras que el validador literal buscaba <code>"3.17"</code>. Conservamos intacta la calificación determinista original (<strong><code>87.0/100</code></strong>) sin modificar la rúbrica y reportamos la causa exacta.
+    </div>
+  </section>
+
+  <section>
+    <h2>6. Reproducibilidad Open Source (MIT) y Limitaciones Transparentes</h2>
+    <p>Todo el código fuente, el Holdout Benchmark fijo, el cuantizador streaming de 8 GB, el arnés distribuido y los resultados JSON verificados se publican bajo licencia <strong>MIT</strong> en <code>github.com/eatorres510/eits-autonomous-os</code>:</p>
+    <pre><code># 1. Reproducir la auditoría exacta de tensores MoE (0 GB GPU requeridos)
+python3 quantize_qwen3_moe_eits.py --audit /opt/eits-lab/models/qwen3-30b-a3b-3bit
+
+# 2. Convertir Qwen3-30B-A3B BF16 -> EITS MoE-Aware 3/6-bit + FP16 Router DENTRO de un Mac de 8 GB ($0 nube!)
+python3 quantize_qwen3_moe_eits.py \
+  --hf-path Qwen/Qwen3-30B-A3B \
+  --mlx-path ./qwen3-30b-a3b-eits-mixed-3-6 \
+  --recipe eits_moe_3_6 \
+  --streaming \
+  --layers-per-shard 2
+
+# 3. Ejecutar el Holdout Benchmark distribuido en 3x8 GB (temp=0.0, kv_bits=4)
+python3 benchmark_moe_cluster.py \
+  --model ./qwen3-30b-a3b-eits-mixed-3-6 \
+  --label qwen3_30b_a3b_eits_moe_3_6 \
+  --kv-bits 4 \
+  --bench-json ./holdout_bench.json \
+  --out-json ./bench_qwen3_eits_3_6.json</code></pre>
+    <h3>Limitaciones explícitas y próximos pasos</h3>
+    <ul>
+      <li><strong>Sensibilidad en RFT con pocos ejemplos:</strong> Aunque la mezcla anti-olvido 50/50 + <code>lr=3e-5</code> eliminó el 100% del sobreajuste en código (<code>30/40</code> preservado) y subió la habilidad objetivo de <code>latam_strategy</code> (<code>7→10/10</code>), el Holdout detectó oscilaciones de <code>-4 pts</code> en preguntas de dominio con palabras clave exactas. El siguiente paso es acumular un banco mayor de trayectorias verificadas y ampliar el Holdout a 30+ pruebas.</li>
+      <li><strong>Entrenamiento Split-Pipeline QLoRA sobre MoE 30.5B:</strong> La inferencia de <code>eits_moe_3_6</code> corre holgadamente en 3×8 GB (<code>4.825 GB</code> pico con <code>kv_bits=4</code>), dejando <code>+0.505 GB</code> libres; adaptar QLoRA sobre <code>Qwen3-30B-A3B</code> requerirá combinar <code>eits_moe_2_6</code> (<code>3.28 GB/Mac</code>) en Rank 2 o nodos de 16 GB.</li>
+    </ul>
+  </section>
+
+  <div class="foot">
+    EITS AI Research Lab · Erick Torres · <code>eitserv.tech</code> · Licencia MIT · Documento generado con 100% telemetría real verificada del clúster (2026-11-28).
+  </div>
+
+</div>
+</body>
+</html>
